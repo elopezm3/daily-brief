@@ -77,30 +77,30 @@ def wiki(day):
 
 def news_html(title, result):
     if not result:
-        return f"<section><h2>{title}</h2><p>Couldn't load this today. Try again later.</p></section>"
+        return f"<section class={title.lower()}><h2>{title}</h2><p>Couldn't load this today. Try again later.</p></section>"
     source, items = result
     rows = "".join(
         f'<details{" open" if i == 0 else ""}><summary>{escape(t)}</summary>'
         f'<p>{escape(d)}</p><a href="{escape(u)}">Read the full story</a></details>'
         for i, (t, u, d) in enumerate(items))
-    return f"<section><h2>{title}</h2>{rows}<small>From {escape(source)}</small></section>"
+    return f"<section class={title.lower()}><h2>{title}</h2>{rows}<small>From {escape(source)}</small></section>"
 
 
 def wiki_html(d):
     parts = []
     if d and (a := d.get("tfa")):
         url = safe(a["content_urls"]["desktop"]["page"])
-        parts.append(f'<h3>{escape(a["titles"]["normalized"])}</h3><p>{escape(a["extract"])}</p>'
-                     f'<a href="{escape(url)}">Read the article</a>')
+        parts.append(f'<div><h3>{escape(a["titles"]["normalized"])}</h3><p>{escape(a["extract"])}</p>'
+                     f'<a href="{escape(url)}">Read the article</a></div>')
     if d and d.get("dyk"):
-        parts.append("<h3>Did you know</h3><ul>" + "".join(
-            f'<li>{escape(x["text"].removeprefix("... "))}</li>' for x in d["dyk"][:4]) + "</ul>")
+        parts.append("<div><h3>Did you know</h3><ul>" + "".join(
+            f'<li>{escape(x["text"].removeprefix("... "))}</li>' for x in d["dyk"][:4]) + "</ul></div>")
     if d and d.get("onthisday"):
-        parts.append("<h3>On this day</h3><ul>" + "".join(
+        parts.append("<div><h3>On this day</h3><ul>" + "".join(
             f'<li><b>{escape(str(x["year"]))}</b> {escape(x["text"])}</li>'
-            for x in d["onthisday"][:4]) + "</ul>")
+            for x in d["onthisday"][:4]) + "</ul></div>")
     body = "".join(parts) or "<p>Couldn't load this today. Try again later.</p>"
-    return f"<section><h2>Learn something</h2>{body}<small>From Wikipedia, CC BY-SA</small></section>"
+    return f"<section class=learn><h2>Learn something</h2><div class=topics>{body}</div><small>From Wikipedia, CC BY-SA</small></section>"
 
 
 def page(day, world, ai, learn):
@@ -108,20 +108,40 @@ def page(day, world, ai, learn):
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily brief</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
 <style>
-:root{{color-scheme:light dark;--bg:light-dark(#f7f8f6,#141a18);--ink:light-dark(#1b2421,#e3e9e6);
---dim:light-dark(#586660,#9aa8a2);--line:light-dark(#d3dad6,#2f3a36);--link:light-dark(#0b6b50,#6fcfae)}}
-body{{margin:0 auto;max-width:42rem;padding:2.5rem 1rem 4rem;background:var(--bg);color:var(--ink);
-font:1.0625rem/1.6 Charter,Georgia,serif;overflow-wrap:break-word}}
-h1{{font-size:2.1rem;line-height:1.2;margin:0}}
-h2{{font-size:1.4rem;margin:3rem 0 .5rem;padding-bottom:.5rem;border-bottom:2px solid var(--ink)}}
-h3{{font-size:1.1rem;margin:1.5rem 0 .25rem}}
-details{{border-bottom:1px solid var(--line);padding:.8rem 0}}
-summary{{cursor:pointer;font-weight:700;line-height:1.4}}
-p{{margin:.5rem 0}} ul{{margin:.5rem 0;padding-left:1.2rem}} li{{margin:.4rem 0}}
-a{{color:var(--link)}} small{{display:block;margin-top:.8rem;color:var(--dim)}}
+:root{{color-scheme:light dark;--ink:light-dark(#1b2344,#e8ebfa);--dim:light-dark(#4d5678,#aab2d3);
+--link:light-dark(#2340a8,#a9bcff);--line:light-dark(#1b234426,#e8ebfa26);
+--sun:light-dark(#ffcd45,#343a69);--date:light-dark(#1b2344,#ffd666);
+--world:light-dark(#dfeefb,#17263b);--ai:light-dark(#e9e2f9,#241f3d);--learn:light-dark(#ffffff,#141829)}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--learn);color:var(--ink);overflow-wrap:break-word;
+font:1.0625rem/1.6 "Bricolage Grotesque",system-ui,sans-serif}}
+header{{background:var(--sun);color:var(--date);text-align:center;padding:3rem 1.25rem}}
+h1{{font-size:clamp(2.2rem,7vw,4.5rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;margin:0;text-wrap:balance}}
+main{{display:grid}}
+section{{padding:2.5rem 1.25rem 3rem}}
+section>*{{max-width:36rem;margin-inline:auto}}
+.world{{background:var(--world)}} .ai{{background:var(--ai)}}
+h2{{font-size:2rem;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin-block:0 1rem}}
+h3{{font-size:1.25rem;line-height:1.3;margin:0 0 .5rem}}
+details{{border-top:1px solid var(--line)}}
+summary{{cursor:pointer;padding:.9rem 0;font-size:1.125rem;font-weight:600;line-height:1.35;list-style:none;
+display:flex;justify-content:space-between;gap:1rem}}
+summary::-webkit-details-marker{{display:none}}
+summary::after{{content:"+";font-size:1.5rem;font-weight:400;line-height:1;color:var(--dim)}}
+details[open]>summary::after{{content:"\\2212"}}
+summary:hover{{color:var(--link)}}
+:focus-visible{{outline:3px solid var(--link);outline-offset:3px}}
+details>a{{display:inline-block;margin-bottom:1.25rem}}
+p{{margin:0 0 .75rem}} ul{{margin:0;padding-left:1.2rem}} li{{margin:0 0 .6rem}}
+a{{color:var(--link)}} small{{display:block;margin-top:1.5rem;color:var(--dim);font-size:.9rem}}
+.topics{{display:grid;gap:2.5rem}}
+@media(min-width:60rem){{
+main{{grid-template-columns:1fr 1fr}} section{{padding:3.5rem 3rem 4rem}}
+.learn{{grid-column:1/-1}} .learn>*{{max-width:76rem}} .topics{{grid-template-columns:repeat(3,1fr);gap:3.5rem}}}}
 </style></head><body>
-<h1>{day:%A}, {day:%B} {day.day}</h1>
+<header><h1>{day:%A}, {day:%B} {day.day}</h1></header>
 <main>{news_html("World", world)}{news_html("AI", ai)}{wiki_html(learn)}</main>
 </body></html>
 """

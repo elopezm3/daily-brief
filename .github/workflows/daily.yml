@@ -1,7 +1,8 @@
 name: Daily brief
 on:
   schedule:
-    - cron: "23 12 * * *" # 12:23 UTC, after Kagi's ~12:00 UTC edition
+    # 12:23 UTC, after Kagi's ~12:00 edition, then hourly retries: GitHub can skip runs.
+    - cron: "23 12-18 * * *"
   workflow_dispatch:
 permissions:
   contents: write

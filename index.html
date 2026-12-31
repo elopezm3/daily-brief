@@ -7,7 +7,7 @@
 :root{color-scheme:light dark;--ink:light-dark(#1b2344,#e8ebfa);--dim:light-dark(#4d5678,#aab2d3);
 --link:light-dark(#2340a8,#a9bcff);--line:light-dark(#1b234426,#e8ebfa26);
 --sun:light-dark(#ffcd45,#343a69);--date:light-dark(#1b2344,#ffd666);
---world:light-dark(#dfeefb,#17263b);--ai:light-dark(#e9e2f9,#241f3d);--learn:light-dark(#ffffff,#141829)}
+--world:light-dark(#dfeefb,#17263b);--colombia:light-dark(#def3e3,#15302a);--ai:light-dark(#e9e2f9,#241f3d);--learn:light-dark(#ffffff,#141829)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--learn);color:var(--ink);overflow-wrap:break-word;
 font:1.0625rem/1.6 "Bricolage Grotesque",system-ui,sans-serif}
@@ -16,7 +16,7 @@ h1{font-size:clamp(2.2rem,7vw,4.5rem);font-weight:800;line-height:1.05;letter-sp
 main{display:grid}
 section{padding:2.5rem 1.25rem 3rem}
 section>*{max-width:36rem;margin-inline:auto}
-.world{background:var(--world)} .ai{background:var(--ai)}
+.world{background:var(--world)} .colombia{background:var(--colombia)} .ai{background:var(--ai)}
 h2{font-size:2rem;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin-block:0 1rem}
 h3{font-size:1.25rem;line-height:1.3;margin:0 0 .5rem}
 details{border-top:1px solid var(--line)}
@@ -31,13 +31,14 @@ details>a{display:inline-block;margin-bottom:1.25rem}
 p{margin:0 0 .75rem} ul{margin:0;padding-left:1.2rem} li{margin:0 0 .6rem}
 a{color:var(--link)} small{display:block;margin-top:1.5rem;color:var(--dim);font-size:.9rem}
 .topics{display:grid;gap:2.5rem}
-@media(min-width:60rem){
-main{grid-template-columns:1fr 1fr} section{padding:3.5rem 3rem 4rem}
+@media(min-width:64rem){
+main{grid-template-columns:repeat(3,1fr)} section{padding:3.5rem 2.5rem 4rem}
 .learn{grid-column:1/-1} .learn>*{max-width:76rem} .topics{grid-template-columns:repeat(3,1fr);gap:3.5rem}}
 </style></head><body>
 <header><h1 id="date"></h1></header>
 <main>
 <section class="world" id="world"><h2>World</h2><p>Loading…</p></section>
+<section class="colombia" id="colombia"><h2>Colombia</h2><p>Loading…</p></section>
 <section class="ai" id="ai"><h2>AI</h2><p>Loading…</p></section>
 <section class="learn" id="learn"><h2>Learn something</h2><p>Loading…</p></section>
 </main>
@@ -65,19 +66,19 @@ async function get(url) {
   return r;
 }
 
-async function news(url) {
+const field = (n, name) => n.querySelector(name)?.textContent ?? "";
+async function news(url, source) {
   const doc = parse(await (await get(url)).text(), "text/xml");
   const items = [...doc.querySelectorAll("item")].slice(0, STORIES);
   if (!items.length) throw new Error(url + " has no stories");
-  const field = (n, name) => n.querySelector(name)?.textContent ?? "";
   const built = new Date(field(doc, "lastBuildDate"));
   const when = isNaN(built) ? "" : ", updated " + built.toLocaleString("en-US",
     {weekday: "long", hour: "numeric", minute: "2-digit"});
   return [...items.map((it, i) => el("details", {open: i === 0},
-    el("summary", {}, field(it, "title")),
+    el("summary", {}, firstParagraph(field(it, "title"))),
     el("p", {}, firstParagraph(field(it, "description"))),
     link("Read the full story", field(it, "link")))),
-    el("small", {}, "From Kagi News" + when)];
+    el("small", {}, "From " + source + when)];
 }
 
 async function learn() {
@@ -106,8 +107,9 @@ async function fill(id, content, site) {
       link(new URL(site).hostname, site));
   }
 }
-fill("world", news("https://news.kagi.com/world.xml"), "https://news.kagi.com/");
-fill("ai", news("https://news.kagi.com/ai.xml"), "https://news.kagi.com/");
+fill("world", news("https://news.kagi.com/world.xml", "Kagi News"), "https://news.kagi.com/");
+fill("colombia", news("https://www.elcolombiano.com/rss/colombia.xml", "El Colombiano"), "https://www.elcolombiano.com/colombia");
+fill("ai", news("https://news.kagi.com/ai.xml", "Kagi News"), "https://news.kagi.com/");
 fill("learn", learn(), "https://en.wikipedia.org/wiki/Main_Page");
 
 // Phones keep pages open for days: reload when coming back to an old one.
